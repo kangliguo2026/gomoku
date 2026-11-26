@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#f6f1e7">
+<meta name="description" content="五子棋 · 人机对战 —— 支持困难模式与战绩统计的本地单机五子棋">
+<title>五子棋 · 人机对战</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%23e8c49a'/%3E%3Ccircle cx='36' cy='36' r='22' fill='%23241c15'/%3E%3Ccircle cx='64' cy='64' r='22' fill='%23fffdf9' stroke='%23241c15' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- ================= 登录 / 注册 ================= -->
+<section id="authScreen" class="auth-screen">
+  <div class="auth-bg-grain"></div>
+
+  <div class="auth-card">
+    <div class="auth-brand">
+      <svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true">
+        <rect x="1" y="1" width="62" height="62" rx="16" fill="#e8c49a"/>
+        <g stroke="#8a6a44" stroke-width="1.2" stroke-opacity="0.55">
+          <path d="M12 20h40M12 32h40M12 44h40M20 12v40M32 12v40M44 12v40"/>
+        </g>
+        <circle cx="24" cy="24" r="9" fill="#241c15"/>
+        <circle cx="42" cy="42" r="9" fill="#fffdf9" stroke="#241c15" stroke-width="2"/>
+      </svg>
+      <h1>五子棋</h1>
+      <p class="brand-sub">人机对战 · 困难模式 · 战绩统计</p>
+    </div>
+
+    <div class="auth-tabs" role="tablist">
+      <button class="auth-tab is-active" data-tab="login" role="tab">登录</button>
+      <button class="auth-tab" data-tab="register" role="tab">注册</button>
+      <span class="auth-tab-ink" id="authInk"></span>
+    </div>
+
+    <form id="authForm" autocomplete="off" novalidate>
+      <label class="field">
+        <span class="field-label">用户名</span>
+        <input id="authUser" type="text" maxlength="16" placeholder="2-16 个字，中文或字母数字" autocomplete="username">
+      </label>
+
+      <label class="field">
+        <span class="field-label">密码</span>
+        <input id="authPass" type="password" maxlength="32" placeholder="至少 4 位" autocomplete="current-password">
+      </label>
+
+      <label class="field" id="confirmField">
+        <span class="field-label">确认密码</span>
+        <input id="authPass2" type="password" maxlength="32" placeholder="再输入一次" autocomplete="new-password">
+      </label>
+
+      <div class="auth-msg" id="authMsg" role="alert"></div>
+
+      <button class="btn btn-primary btn-block" type="submit" id="authSubmit">登录</button>
+    </form>
+
+    <p class="auth-note">
+      <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M8 1.5 2.5 3.6v4.2c0 3.2 2.3 6 5.5 6.7 3.2-.7 5.5-3.5 5.5-6.7V3.6L8 1.5Z" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>
+      账号与战绩仅保存在本机浏览器，不上传任何服务器
+    </p>
+  </div>
+</section>
+
+<!-- ================= 游戏 ================= -->
+<div id="gameScreen" class="game-screen" hidden>
+  <header class="topbar">
+    <div class="brand-sm">
+      <svg viewBox="0 0 64 64" width="28" height="28" aria-hidden="true">
+        <rect x="1" y="1" width="62" height="62" rx="16" fill="#e8c49a"/>
+        <g stroke="#8a6a44" stroke-width="1.4" stroke-opacity="0.5">
+          <path d="M14 22h36M14 32h36M14 42h36M22 14v36M32 14v36M42 14v36"/>
+        </g>
+        <circle cx="24" cy="24" r="9" fill="#241c15"/>
+        <circle cx="42" cy="42" r="9" fill="#fffdf9" stroke="#241c15" stroke-width="2"/>
+      </svg>
+      <span class="brand-name">五子棋</span>
+      <span class="brand-tag">Gomoku</span>
+    </div>
+
+    <div class="topbar-right">
+      <div class="user-chip">
+        <span class="avatar" id="userAvatar">棋</span>
+        <span class="user-name" id="userNameLbl">—</span>
+      </div>
+      <button class="btn btn-ghost btn-sm" id="btnLogout" type="button">退出</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- 棋盘 -->
+    <section class="board-panel">
+      <div class="board-frame">
+        <div class="turn-strip" id="turnStrip">
+          <span class="stone-dot black"></span>
+          <span id="turnText">等待开始</span>
+        </div>
+        <div class="board-wrap">
+          <canvas id="board" aria-label="五子棋棋盘"></canvas>
+          <div class="board-veil" id="boardVeil" hidden>
+            <div class="veil-box" id="veilBox">
+              <div class="veil-icon" id="veilIcon"></div>
+              <h2 id="veilTitle">你赢了</h2>
+              <p id="veilDesc"></p>
+              <div class="veil-actions">
+                <button class="btn btn-primary" id="btnAgain" type="button">再来一局</button>
+                <button class="btn btn-ghost" id="btnCloseVeil" type="button">看看棋盘</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="board-foot">
+          <span>第 <b id="moveCount">0</b> 手</span>
+          <span class="dot-sep">·</span>
+          <span id="elapsed">00:00</span>
+          <span class="dot-sep">·</span>
+          <span id="footDiff">普通</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 侧栏 -->
+    <aside class="side">
+      <div class="card">
+        <div class="card-head">
+          <h3>对局设置</h3>
+          <span class="pill" id="diffPill">普通</span>
+        </div>
+
+        <div class="field-block">
+          <div class="field-label">难度</div>
+          <div class="seg seg-3" id="diffSeg">
+            <button type="button" data-diff="easy">简单</button>
+            <button type="button" data-diff="normal" class="is-active">普通</button>
+            <button type="button" data-diff="hard">困难</button>
+          </div>
+          <p class="hint" id="diffHint">会主动防守你的活三，偶尔反击。</p>
+        </div>
+
+        <div class="field-block">
+          <div class="field-label">执子</div>
+          <div class="seg seg-2" id="colorSeg">
+            <button type="button" data-color="1" class="is-active">我执黑 · 先行</button>
+            <button type="button" data-color="2">我执白 · 后行</button>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button class="btn btn-primary btn-block" id="btnNew" type="button">开始新对局</button>
+          <div class="actions-row">
+            <button class="btn" id="btnUndo" type="button" disabled>悔棋</button>
+            <button class="btn" id="btnResign" type="button" disabled>认输</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h3>我的战绩</h3>
+        </div>
+        <div class="stat-grid">
+          <div class="stat"><b id="stGames">0</b><span>总场次</span></div>
+          <div class="stat"><b id="stWins" class="c-win">0</b><span>胜</span></div>
+          <div class="stat"><b id="stLosses" class="c-lose">0</b><span>负</span></div>
+          <div class="stat"><b id="stRate">—</b><span>胜率</span></div>
+        </div>
+        <div class="streak-row">
+          <span>当前连胜 <b id="stStreak">0</b></span>
+          <span>最高连胜 <b id="stBest">0</b></span>
+        </div>
+        <div class="diff-stats" id="diffStats"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h3>最近对局</h3>
+          <button class="link-btn" id="btnClearHistory" type="button">清空</button>
+        </div>
+        <ul class="history" id="historyList">
+          <li class="history-empty">还没有对局记录</li>
+        </ul>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<script src="js/sha256.js"></script>
+<script src="js/store.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/board.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
